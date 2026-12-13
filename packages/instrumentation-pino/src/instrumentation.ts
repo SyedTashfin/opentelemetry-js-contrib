@@ -9,6 +9,7 @@ import {
   trace,
   isSpanContextValid,
   Span,
+  TraceFlags,
 } from '@opentelemetry/api';
 import {
   InstrumentationBase,
@@ -175,11 +176,16 @@ export class PinoInstrumentation extends InstrumentationBase<PinoInstrumentation
       }
 
       const logKeys = instrumentation.getConfig().logKeys ?? DEFAULT_LOG_KEYS;
+      const traceFlagsAsBoolean = Boolean(
+        instrumentation.getConfig().traceFlagsAsBoolean
+      );
 
       const record = {
         [logKeys.traceId]: spanContext.traceId,
         [logKeys.spanId]: spanContext.spanId,
-        [logKeys.traceFlags]: `0${spanContext.traceFlags.toString(16)}`,
+        [logKeys.traceFlags]: traceFlagsAsBoolean
+          ? (spanContext.traceFlags & TraceFlags.SAMPLED) === TraceFlags.SAMPLED
+          : `0${spanContext.traceFlags.toString(16)}`,
       };
 
       instrumentation._callHook(span, record, level);

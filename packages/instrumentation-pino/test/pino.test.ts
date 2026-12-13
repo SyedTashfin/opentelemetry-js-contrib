@@ -15,6 +15,7 @@ import {
   Span,
   logs,
   SeverityNumber,
+  TraceFlags,
 } from '@opentelemetry/api';
 import { diag, DiagLogLevel } from '@opentelemetry/api';
 import { hrTimeToMilliseconds } from '@opentelemetry/core';
@@ -176,6 +177,36 @@ describe('PinoInstrumentation', () => {
         assert.strictEqual(record['trace_flags'], undefined);
         assert.strictEqual(record['msg'], 'a message');
       });
+    });
+
+    it('injects traceFlags as a boolean when configured', () => {
+      instrumentation.setConfig({ traceFlagsAsBoolean: true });
+      tracer.startActiveSpan('abc', span => {
+        logger.info('a message');
+        span.end();
+
+        sinon.assert.calledOnce(writeSpy);
+        const record = JSON.parse(writeSpy.firstCall.args[0].toString());
+        assert.strictEqual(record['trace_flags'], true);
+        assert.strictEqual(record['trace_id'], span.spanContext().traceId);
+        assert.strictEqual(record['span_id'], span.spanContext().spanId);
+      });
+    });
+
+    it('injects traceFlags as false for an unsampled span', () => {
+      instrumentation.setConfig({ traceFlagsAsBoolean: true });
+      const spanContext = {
+        traceId: '0af7651916cd43dd8448eb211c80319c',
+        spanId: 'b7ad6b7169203331',
+        traceFlags: TraceFlags.NONE,
+      };
+      context.with(trace.setSpanContext(context.active(), spanContext), () => {
+        logger.info('a message');
+      });
+
+      sinon.assert.calledOnce(writeSpy);
+      const record = JSON.parse(writeSpy.firstCall.args[0].toString());
+      assert.strictEqual(record['trace_flags'], false);
     });
 
     it('injects span context to child logger records', () => {

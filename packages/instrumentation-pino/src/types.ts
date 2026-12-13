@@ -43,4 +43,15 @@ export interface PinoInstrumentationConfig extends InstrumentationConfig {
     spanId: string;
     traceFlags: string;
   };
+
+  /**
+   * Whether to inject `traceFlags` as a boolean rather than the two-character
+   * hex string used for log correlation.
+   *
+   * `true` means the span is sampled. This suits log backends that store a
+   * native boolean and would otherwise have to parse `"00"`/`"01"`.
+   *
+   * @default false
+   */
+  traceFlagsAsBoolean?: boolean;
 }
